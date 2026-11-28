@@ -1,7 +1,11 @@
 """Opt-in local PostgreSQL development; SQLite settings remain untouched."""
 
 from .base import *  # noqa: F403
+from .base import BASE_DIR
 from .postgres_config import database_settings, load_profile
+from .local_ai_env import load_local_openai_key
+
+load_local_openai_key(BASE_DIR / ".env")
 
 _profile = load_profile("dev")
 SECRET_KEY = _profile["django_key"]

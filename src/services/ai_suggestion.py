@@ -9,6 +9,7 @@ from typing import Literal, Protocol
 from django.utils import timezone
 
 from src.data.users import account_state
+from src.data.suggestion_allowances import take_allowance
 from .access import Actor, AuthenticationRequired, require_authenticated
 from .booking_creation import StudentRequired
 from .booking_reads import AvailableSlot, list_available_slots
@@ -133,12 +134,15 @@ def suggest_slot(
     need = need.strip()
     if not 1 <= len(need) <= 1000 or "\0" in need:
         raise InvalidSuggestionInput("Provide 1 to 1,000 characters without NUL.")
-    slots = list_available_slots(current, laboratory_id, day, now=clock())
+    checked_at = clock()
+    slots = list_available_slots(current, laboratory_id, day, now=checked_at)
     choices = _candidate_slots(slots)
     if not choices:
         return SuggestionResult("no_candidates")
     if client is None:
         return SuggestionResult("unavailable", reason="not_configured")
+    if not take_allowance(current.user_id, checked_at):
+        return SuggestionResult("unavailable", reason="rate_limit")
     candidates = tuple(Candidate(
         identifier, slot.workstation_name, slot.starts_at, slot.ends_at,
     ) for identifier, slot in choices.items())

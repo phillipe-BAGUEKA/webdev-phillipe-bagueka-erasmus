@@ -20,6 +20,19 @@ MODES = {
     "disabled", "success", "timeout", "quota", "invalid", "error", "empty",
     "expired",
 }
+FOCUS_PROBE_SCRIPT = """<script>
+window.__testAiFocusAtSuggestion = null;
+document.addEventListener("DOMContentLoaded", () => {
+  const message = document.getElementById("ai-status");
+  if (!message) return;
+  const observer = new MutationObserver(() => {
+    if (!message.textContent.startsWith("Suggestion IA :")) return;
+    window.__testAiFocusAtSuggestion = document.activeElement?.id ?? "";
+    observer.disconnect();
+  });
+  observer.observe(message, { childList: true, characterData: true, subtree: true });
+});
+</script>"""
 
 
 def mode() -> str:
@@ -46,8 +59,10 @@ class SimulationMiddleware:
             banner = (
                 '<aside style="border:4px solid;padding:1rem">SIMULATION LOCALE — '
                 f'PostgreSQL de test, fournisseur factice (mode au chargement : {current}), '
-                'aucun appel Google.</aside>'
+                'aucun appel OpenAI.</aside>'
             )
+            if request.path == "/labs":
+                banner += FOCUS_PROBE_SCRIPT
             html = response.content.decode("utf-8").replace(
                 "<body>", "<body>" + banner, 1,
             )

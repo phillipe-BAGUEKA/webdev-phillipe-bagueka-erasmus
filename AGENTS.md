@@ -45,10 +45,16 @@ root-route and Gunicorn control-socket fix, a local masked procedure for new
 public demonstration rows on the existing Neon database, public read-only
 checks, documentation, and normal publication after tests and review. Do not
 import local data or read existing credentials. The student runs any Neon demo
-preparation interactively; no real AI provider call is authorized.
+preparation interactively; the public Render service still makes no AI call.
 The Codex architecture draft remains separate from the student's personal note.
-No further remote resource creation, AI provider call, existing key access or
-billing is authorized. See docs/LAB04_DEPLOYMENT.md and READINESS.md.
+The current authorization permits an OpenAI suggestion adapter and tests on
+a dedicated branch. Keep Render's AI flag at 0 and the public code reference
+b96772a unchanged during preparation. The student entered the key privately
+in the ignored local root `.env` and authorized two local provider attempts:
+one timed out, one displayed a suggestion. Do not read the key or make another
+provider call without a new authorization. No remote deployment or billing
+activation is authorized. Only local Django PostgreSQL settings load `.env`.
+See docs/OPENAI_INTEGRATION.md, docs/LAB04_DEPLOYMENT.md and READINESS.md.
 The student's Lab 03 architecture note and personal review remain open.
 Further features remain out of scope.
 The provider stays disabled by default. See docs/AI_FINALIZATION.md and AI_UI_3.md.
@@ -121,6 +127,10 @@ that talks to the database directly is a second, unguarded way into your data: n
   LAB_BOOKING_AI_ENABLED defaults off; only explicit future enablement may read
   GEMINI_API_KEY from the app environment. Never read Gemini CLI dotenv files.
   Tests disable real clients, inject fakes and use local controlled workers only.
+- A separate OpenAI adapter is being prepared on `feat/openai-slot-suggestions`.
+  The route uses the same service and defaults to OpenAI only when explicitly
+  enabled with OPENAI_API_KEY. The historical Gemini files remain for regression;
+  neither provider is invoked by tests. See docs/OPENAI_INTEGRATION.md.
 - The key comes from an environment variable and is never committed or logged.
 - Every call has a timeout and a deterministic fallback, so the app still works when the provider is down or rate-limited.
 - The model's output is re-checked against real data before anything is saved or shown.

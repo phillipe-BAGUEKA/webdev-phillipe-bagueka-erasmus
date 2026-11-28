@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 // Match the browser's versioned import so Node measures one module instance.
-import { slotLabel } from "../src/static/js/booking.mjs?v=2";
+import { slotLabel } from "../src/static/js/booking.mjs?v=3";
 import { createCatalogue } from "../src/static/js/labs.mjs";
 import { setupJourney as setup } from "./booking_ui_helpers.mjs";
 const slot = { workstation_id: 2, workstation_name: "<img src=x onerror=boom>",
@@ -68,6 +68,7 @@ test("AC-15 AC-41 explicit confirmation, CSRF, double click blocked, success ref
   nodes["slots-list"].children[0].children[0].click();
   assert.equal(calls.filter(([, options]) => options.method === "POST").length, 0);
   assert.equal(nodes["booking-selection"].hidden, false);
+  assert.equal(nodes["booking-confirm"].focused, true);
   const saving = nodes["booking-confirm"].click();
   await nodes["booking-confirm"].click();
   assert.equal(nodes["booking-confirm"].disabled, true);

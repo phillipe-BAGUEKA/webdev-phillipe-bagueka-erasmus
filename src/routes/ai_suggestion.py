@@ -4,13 +4,14 @@ from django.db import transaction
 from django.http import HttpRequest, JsonResponse
 from django.utils.timezone import now as business_clock
 
-from src.integrations.gemini import configured_client
+from src.integrations.openai import configured_client
 from src.services.access import require_authenticated
 from src.services.ai_suggestion import suggest_slot
 from .booking_http import api_methods, calendar_date, json_object, no_query, slot_json
 from .session import current_actor
 
 FAILURES = {
+    "rate_limit": (429, "Limite de suggestions atteinte pour cette heure. Choisis manuellement."),
     "not_configured": (503, "La suggestion IA n'est pas configurée. Choisis manuellement."),
     "quota": (503, "Le quota de suggestion IA est atteint. Choisis manuellement."),
     "provider_error": (503, "La suggestion IA est indisponible. Choisis manuellement."),

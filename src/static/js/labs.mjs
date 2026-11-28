@@ -1,6 +1,6 @@
 "use strict";
 
-import { createBookingJourney } from "./booking.mjs?v=2";
+import { createBookingJourney } from "./booking.mjs?v=3";
 
 export function createCatalogue(document, fetcher, onSelect = null) {
   const section = document.querySelector("#laboratory-catalogue");

@@ -1,4 +1,4 @@
-import { slotLabel } from "./booking.mjs?v=2";
+import { slotLabel } from "./booking.mjs?v=3";
 
 const statusNames = {
   future: "À venir",

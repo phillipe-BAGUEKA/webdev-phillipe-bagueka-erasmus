@@ -22,8 +22,10 @@ AI delivery status, current Lab 03 checker failures and remaining requirements:
 mean Lab 03 acceptance; personal work and real-provider/client proofs remain open.
 
 AI substeps 1–3 provide the injectable read-only suggestion service, a bounded
-REST adapter and POST /api/labs/{id}/suggestion. The adapter defaults off; no real
-key or provider call has been used. Tests use simulated HTTP, controlled local
+REST adapter and POST /api/labs/{id}/suggestion. The published adapter defaults
+off. On the separate OpenAI branch, the student supplied a private local key
+and reported one timed-out request followed by one displayed suggestion; Render
+remains disabled. Tests use simulated HTTP, controlled local
 processes and PostgreSQL with fake clients. The optional UI preserves manual
 selection and explicit booking confirmation. Edge observations distinguish the
 disabled development adapter from the isolated fake-client simulation; neither
@@ -157,7 +159,7 @@ also records the two tool-call trials and their limits.
 | `checks/` | One self-check per exercise: `node checks/ex2.mjs`, `ex3`, `ex4`, `ex5`, plus `project.mjs` before the defence |
 | `docs/UI.md` | The UI checklist your project is graded against (Exercise 4) |
 | `DEFENSE.md` | Your notes for the defence (Exercise 5) |
-| `.env.example` | Course configuration placeholders for future integrations; slice 1 does not load a real .env |
+| `.env.example` | Configuration example without secrets; local PostgreSQL settings may load only `OPENAI_API_KEY` from the ignored root `.env` on the OpenAI preparation branch. See [the integration guide](docs/OPENAI_INTEGRATION.md). |
 | `course.json` | How to start your MCP server, and where your deployment answers |
 
 ## Fill in `course.json` first

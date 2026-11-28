@@ -45,11 +45,15 @@ def test_student_journey_template_keeps_session_csrf_and_navigation(db: None, cr
     assert 'id="booking-confirm" type="button" disabled' in html
     assert 'id="history-refresh" type="button"' in html
     assert 'id="logout-form"' in html
-    assert 'src="/static/js/labs.mjs?v=3" type="module"' in html
+    assert 'src="/static/js/labs.mjs?v=4" type="module"' in html
+    assert 'id="ai-status" class="message" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"' in html
     assert 'for="ai-need"' in html
     assert 'maxlength="1000" required' in html
     assert 'aria-describedby="ai-privacy"' in html
     assert html.index('id="ai-privacy"') < html.index('id="ai-request"')
+    privacy_text = html.split('id="ai-privacy"', 1)[1].split("</p>", 1)[0]
+    assert "transmis à OpenAI" in privacy_text
+    assert "Google" not in privacy_text
 
 
 @pytest.mark.parametrize("asset", ["labs.mjs", "booking.mjs"], ids=["AC-48-root", "AC-40-import"])

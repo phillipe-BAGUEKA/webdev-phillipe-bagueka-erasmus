@@ -1842,3 +1842,138 @@ approved the whole feature diff. User must supply their own assessment.
   Windows, puis la mesure hors sandbox a réussi avec 627 tests PostgreSQL,
   1 désélection et 9 tests TP1 ; services 407/407 lignes et 124/124 branches,
   global 2210/2671 lignes et 535/668 branches.
+
+## 25 novembre 2026 — préparation OpenAI sur branche dédiée
+
+- L'étudiant a choisi de remplacer Gemini par OpenAI pour la suggestion et a
+  demandé une branche dédiée. Codex a créé `feat/openai-slot-suggestions` en
+  conservant la modification locale antérieure de `READINESS.md`. Le code public
+  stable `b96772a` et `LAB_BOOKING_AI_ENABLED=0` sur Render restent la référence.
+  Aucun compte ou mot de passe n'a été recréé.
+- Codex a ajouté un adaptateur Responses API, réutilisé le superviseur de
+  processus borné, et ajouté un compteur PostgreSQL de dix tentatives par
+  compte et par heure. Le choix technique de `gpt-6-luna` est proposé à partir
+  de la documentation OpenAI, sans preuve d'accès de la clé du projet.
+- Codex a préparé le `.env` local ignoré avec l'entrée vide `OPENAI_API_KEY=` ;
+  l'étudiant y a ensuite renseigné lui-même sa clé. Codex ne l'a pas lue.
+  Les tests utilisent des valeurs synthétiques
+  et n'ont effectué aucun appel fournisseur. Les réglages Render ne sont pas
+  modifiés, aucun déploiement ou commit n'a été effectué sur cette branche.
+- Contrôles finaux : tests ciblés 54 réussis ; `npm test` hors sandbox 656 PostgreSQL
+  réussis, une garde SQLite désélectionnée puis réussie séparément, 9 TP1 et
+  66 Node réussis. Une première exécution dans le sandbox échouait sur les
+  permissions Temp Windows. Couverture PostgreSQL : services 411/411 lignes,
+  126/126 branches ; global Python 2345/2816 lignes (83,27 %), TP1 compris.
+  La mesure de couverture a précédé un dernier test de câblage des réglages
+  locaux, sans modification du code de production ; `npm test` a été relancé.
+  L'accès effectif au modèle, le coût réel et le déploiement de cette branche restent
+  non vérifiés. Le test Offline, le relevé réseau et le rollback du Lab 04
+  restent ouverts ; la note et la revue personnelles restent non validées.
+- Revue indépendante : test d'absence de clé réorienté de Gemini vers la
+  fabrique OpenAI, test concurrent PostgreSQL ajouté pour la dixième tentative
+  et lisibilité du schéma JSON améliorée. La suggestion d'extraire le
+  superviseur dans un module neutre est reportée : cette branche réutilise son
+  implémentation déjà testée, et la dépendance de nom est documentée dans
+  `docs/OPENAI_INTEGRATION.md`.
+- Le profil PostgreSQL local de développement a reçu uniquement la nouvelle
+  migration `data.0004_suggestionallowance`, vérifiée `[X]` après application.
+  Cela prépare le compteur pour un futur essai local, sans transfert ni
+  réinitialisation des données de réservation existantes. Render et Neon n'ont
+  reçu aucune migration de cette branche.
+- L'étudiant a renseigné lui-même la clé dans le `.env` local, sans la fournir
+  dans la conversation. Sur l'application locale, une demande explicite a
+  affiché un dépassement de délai et la sélection manuelle est restée visible.
+  Aucune suggestion valide ni coût réel n'a été confirmé, et l'appel n'a pas
+  été relancé. L'avertissement de l'interface nommait encore Google : Codex l'a
+  corrigé pour OpenAI, avec 3 tests de page réussis. Après redémarrage du
+  serveur local `--noreload`, l'étudiant a confirmé que l'avertissement affiche
+  « transmis à OpenAI », sans nouvel appel de suggestion. L'étudiant a ensuite
+  confirmé que le nombre et les états dans « Mes réservations » étaient
+  inchangés après l'essai. Dans OpenAI Platform → Analytics → Usage, l'étudiant
+  n'a d'abord vu aucune requête correspondant à cet essai. Après quelques
+  minutes et un nouveau chargement, il a confirmé qu'elle apparaissait dans
+  Usage ; le fournisseur a donc enregistré une requête, sans que cela prouve
+  une suggestion terminée dans l'application. Le relevé étudiant indique
+  `gpt-6-luna`, une requête, 759 tokens d'entrée, 15 de sortie et 774 au total ;
+  aucun coût exact n'a été rapporté. `Test-NetConnection api.openai.com -Port 443
+  -InformationLevel Quiet` a retourné `True` sur le poste local ; ce contrôle
+  TCP ne prouve ni la négociation TLS ni une réponse API. Render est inchangé.
+- Après autorisation explicite d'un second et dernier essai local, l'étudiant a
+  vu « Suggestion IA : DEMO UI - Poste A — 30 nov. 2026, 08:00 – 30 nov. 2026,
+  09:00. Rien n'est réservé : vérifie le poste et le créneau avant de confirmer. »
+  La suggestion a donc été affichée sur ce parcours local. Aucune confirmation
+  de réservation n'a été rapportée. En ouvrant ensuite « Mes réservations »,
+  l'étudiant a signalé qu'une réservation apparaît alors qu'il pensait
+  l'historique inchangé auparavant. L'origine et la date de cette ligne ne sont
+  pas encore établies : la mention « Rien n'est réservé » ne suffit pas à
+  prouver l'absence de mutation. Aucun nouvel essai n'est entrepris avant
+  clarification. Le coût et les tokens de ce second appel n'ont pas été
+  relevés ; Render conserve `LAB_BOOKING_AI_ENABLED=0`.
+- Diagnostic après le second essai : le panneau Réseau avait été ouvert trop
+  tard pour conserver les requêtes. L'étudiant a relevé dans `runserver`
+  `POST /api/labs/1/suggestion` → 200 à 04:06:06 puis `POST /api/bookings` → 201
+  à 04:07:21. Une lecture seule de la base PostgreSQL de développement, avec
+  une valeur d'environnement synthétique à la place de la clé OpenAI locale,
+  a trouvé une seule réservation active pour ce créneau, créée à 02:07:21 UTC.
+  Le geste qui a déclenché le POST de création n'est pas déterminé. Le focus
+  automatique sur « Confirmer la réservation » après la suggestion créait un
+  risque d'activation au clavier ; le focus se place maintenant sur le message
+  de suggestion, le bouton reste accessible mais requiert une action distincte.
+  Le test de focus a échoué avant la correction puis 41 tests Node et 11 tests
+  Python ciblés ont réussi. La couverture JavaScript CI a d'abord échoué à
+  70,30 % car deux imports versionnés du même module étaient mesurés séparément ;
+  l'alignement des imports donne 63 tests et 97,98 % de lignes, sans changement
+  de seuil. `node checks/ex2.mjs` : 32/32 hors sandbox après EPERM sur un cache
+  pytest dans le sandbox ; `git diff --check` : succès. Aucun nouvel appel IA
+  ni annulation de la ligne ; la correction n'est pas encore observée dans un
+  navigateur après redémarrage.
+- Banc navigateur isolé `tests.browser_ai_demo` lancé avec PostgreSQL de test et
+  faux client, sans clé ni appel OpenAI. Browser Use indisponible ; le contrôle
+  Windows était bloqué par Node 22.12.0 au lieu de >=22.22.0. L'étudiant a vu
+  la suggestion simulée du Poste A le 26 novembre puis « Aucune réservation »
+  dans l'historique sans confirmation. `document.activeElement.id` a renvoyé
+  `''` après ouverture de DevTools, ce qui ne prouve pas l'élément focalisé juste
+  après la suggestion. Arrêt du serveur confirmé avec nettoyage de ses propres
+  lignes de test. La réservation de développement n'a pas été modifiée.
+
+## 28 novembre 2026 — sonde de focus du banc IA isolé
+
+- À la demande de l'étudiant, Codex a ajouté uniquement au banc
+  `tests.browser_ai_demo` une sonde qui mémorise l'identifiant de l'élément actif
+  lorsque le message de suggestion est inséré. L'ouverture ultérieure des outils
+  Edge ne peut donc plus effacer cette mesure. Aucun code de production ne lit
+  cette sonde, et elle ne conserve aucun besoin, jeton ou texte du fournisseur.
+- Le nouveau test a échoué avant l'injection puis réussi (1 test). Le banc est
+  relancé sur PostgreSQL de test avec un faux client, sans appel OpenAI ni Neon.
+  Le contrôle Edge du focus et de la confirmation explicite reste à relever ;
+  l'origine du POST observé dans l'essai local précédent n'est pas établie.
+- Retour Edge de l'étudiant le 28 novembre : après une suggestion du faux
+  client, `window.__testAiFocusAtSuggestion` valait `ai-status`. C'est le focus
+  mémorisé lors de l'affichage, pas la valeur relue en direct après F12.
+- Sans confirmer, l'étudiant a ensuite ouvert « Mes réservations » sur ce même
+  banc et lu « Aucune réservation ». Cela établit l'absence de création dans
+  ce parcours avec faux client ; cela n'explique pas le POST antérieur.
+- Après une nouvelle suggestion sur ce banc, l'étudiant a observé le focus
+  visible sur « Confirmer la réservation » après un Tab. Il a ensuite appuyé
+  volontairement une fois sur Entrée et observé une confirmation et une ligne
+  dans « Mes réservations ». Le serveur a confirmé l'arrêt et le nettoyage de
+  ses seules lignes de test. Aucun appel fournisseur, écriture Neon ou
+  changement Render ; le geste responsable du POST réel antérieur reste inconnu.
+- Vérifications finales de cette branche sur PostgreSQL de test : `npm test`
+  657 tests PostgreSQL réussis, 1 assertion SQLite historique exécutée à part
+  et réussie, 9 tests TP1 et 66 tests Node réussis. Couverture Python officielle :
+  services 411/411 lignes et 126/126 branches ; globale 2345/2816 lignes
+  (83,27 %, TP1 inclus). Couverture JavaScript CI : 63 tests, 97,98 % des
+  lignes et 94,72 % des branches. Ex2 : 32/32 ; MCP direct Windows : 12/12 ;
+  `git diff --check` : succès. La variante MCP via `npm` n'a pas démarré sous
+  Windows (`spawn npm ENOENT`). Docker local indisponible : moteur Linux absent.
+- Revue indépendante en lecture seule : un constat important retenu. Le nouveau
+  code `rate_limit` (HTTP 429) était traduit par le message UI générique
+  « indisponible ». Un test du cas 429 a échoué avant correction ; après ajout
+  du message « limite ... pour cette heure », les 20 tests IA ciblés passent.
+  Couverture JavaScript du workflow relancée : 64 tests, 97,98 % des lignes,
+  94,72 % des branches. Aucun autre défaut bloquant. L'idée d'extraire plus
+  tard le superviseur OpenAI de l'héritage historique Gemini n'est pas appliquée
+  ici : aucun comportement incorrect n'a été identifié et ce serait une
+  réorganisation supplémentaire. La CI distante de cette branche attend une
+  publication autorisée ; Render reste inchangé.
