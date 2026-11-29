@@ -1,4 +1,4 @@
-import { createBookingJourney } from "../src/static/js/booking.mjs?v=2";
+import { createBookingJourney } from "../src/static/js/booking.mjs?v=3";
 
 export function setupJourney(fetcher) {
   const make = () => ({

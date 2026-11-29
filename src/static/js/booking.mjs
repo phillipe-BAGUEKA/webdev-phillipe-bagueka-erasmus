@@ -113,7 +113,8 @@ export function createBookingJourney(document, fetcher) {
     selection.hidden = false;
     node("booking-summary").textContent = `${source === "ai" ? "Suggestion IA — " : ""}${slot.workstation_name} — ${slotLabel(slot)} (Europe/Sofia)`;
     controls();
-    confirm.focus();
+    if (source === "ai") aiStatus.focus();
+    else confirm.focus();
   }
 
   async function suggest() {
@@ -145,6 +146,7 @@ export function createBookingJourney(document, fetcher) {
         const messages = {
           not_configured: "La suggestion IA est désactivée ou non configurée. Choisis manuellement.",
           quota: "Le quota de suggestion IA est atteint. Choisis manuellement.",
+          rate_limit: "La limite de suggestions pour cette heure est atteinte. Choisis manuellement.",
           provider_error: "La suggestion IA est indisponible. Choisis manuellement.",
           timeout: "La suggestion IA a dépassé le délai. Choisis manuellement.",
           invalid_output: "La réponse de suggestion IA est invalide. Choisis manuellement.",

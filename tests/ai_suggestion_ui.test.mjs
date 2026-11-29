@@ -45,6 +45,8 @@ test("AC-32 AC-34 loading, one request, safe suggestion and explicit existing co
   await pending;
   assert.match(nodes["ai-status"].textContent, /Suggestion IA/);
   assert.match(nodes["booking-summary"].textContent, /Suggestion IA.*<img/);
+  assert.equal(nodes["ai-status"].focused, true);
+  assert.equal(nodes["booking-confirm"].focused, false);
   assert.equal(calls.filter(([url]) => url === "/api/bookings").length, 0);
   await nodes["booking-confirm"].click();
   const posts = calls.filter(([url, options]) => url === "/api/bookings" && options.method === "POST");
@@ -57,6 +59,7 @@ test("AC-32 AC-34 loading, one request, safe suggestion and explicit existing co
 
 for (const [code, status, message] of [
   ["not_configured", 503, /désactivée|configurée/], ["quota", 503, /quota/i],
+  ["rate_limit", 429, /limite.*heure/i],
   ["provider_error", 503, /indisponible/], ["timeout", 504, /délai/],
   ["invalid_output", 502, /invalide/], ["candidate_unavailable", 409, /disponible/],
   [null, 403, /sécurité|autorisation/], [null, 422, /besoin|date/],

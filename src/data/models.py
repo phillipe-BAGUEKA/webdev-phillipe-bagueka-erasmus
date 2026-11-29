@@ -101,3 +101,18 @@ class Booking(models.Model):
                 condition=models.Q(cancelled_at__isnull=True),
             ),
         ]
+
+
+class SuggestionAllowance(models.Model):
+    """Per-account hourly count of provider attempts, without prompt content."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    hour = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "hour"], name="suggestion_allowance_user_hour",
+            ),
+        ]

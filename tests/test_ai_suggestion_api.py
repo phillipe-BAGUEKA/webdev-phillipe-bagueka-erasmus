@@ -8,7 +8,7 @@ import pytest
 from django.db import connection
 from django.test import Client
 
-from src.data.models import Booking, Laboratory, User, Workstation
+from src.data.models import Booking, Laboratory, SuggestionAllowance, User, Workstation
 from tests.test_ai_suggestion import FakeClient
 
 NOW = datetime(2030, 1, 7, 5, tzinfo=timezone.utc)
@@ -20,6 +20,7 @@ def forbid_real_transport(monkeypatch: Any) -> None:
         pytest.fail("Real provider adapter forbidden in API tests.")
 
     monkeypatch.setattr("src.integrations.gemini.GeminiClient.select_candidate", refuse)
+    monkeypatch.setattr("src.integrations.openai.OpenAIClient.select_candidate", refuse)
 
 
 def snapshot() -> tuple[Any, ...]:
@@ -199,7 +200,7 @@ def test_wait_is_outside_request_transaction(world: tuple[Any, ...], monkeypatch
 def test_real_configuration_with_missing_key_does_not_spawn(
     world: tuple[Any, ...], monkeypatch: Any, label: str,
 ) -> None:
-    from src.integrations.gemini import configured_client
+    from src.integrations.openai import configured_client
 
     def forbidden(*args: Any, **kwargs: Any) -> None:
         pytest.fail("No worker should be started without a key.")
@@ -210,3 +211,70 @@ def test_real_configuration_with_missing_key_does_not_spawn(
     }))
     result = post(world)
     assert result.status_code == 503 and result.json()["code"] == "not_configured"
+
+
+@pytest.mark.parametrize("label", ["AC-35-OpenAI-public-hourly-limit"])
+def test_hourly_limit_caps_provider_attempts_without_booking(
+    world: tuple[Any, ...], monkeypatch: Any, label: str,
+) -> None:
+    fake = FakeClient()
+    monkeypatch.setattr("src.routes.ai_suggestion.configured_client", lambda: fake)
+    for _ in range(10):
+        assert post(world).status_code == 200
+    refused = post(world)
+    assert refused.status_code == 429
+    assert refused.json()["code"] == "rate_limit"
+    assert len(fake.calls) == 10
+    assert SuggestionAllowance.objects.get().attempts == 10
+    assert not Booking.objects.exists()
+    _, lab, _, client = world
+    manual = client.get(f"/api/labs/{lab.pk}/availability?date=2030-01-07")
+    assert manual.status_code == 200 and manual.json()["slots"]
+
+
+@pytest.mark.parametrize("label", ["AC-35-OpenAI-hourly-window-resets"])
+def test_hourly_allowance_resets_at_next_utc_hour(
+    world: tuple[Any, ...], monkeypatch: Any, label: str,
+) -> None:
+    fake = FakeClient()
+    monkeypatch.setattr("src.routes.ai_suggestion.configured_client", lambda: fake)
+    for _ in range(10):
+        assert post(world).status_code == 200
+    assert post(world).status_code == 429
+    monkeypatch.setattr("src.routes.ai_suggestion.business_clock",
+                        lambda: NOW.replace(hour=6))
+    assert post(world).status_code == 200
+    assert len(fake.calls) == 11
+    assert list(SuggestionAllowance.objects.order_by("hour").values_list("attempts", flat=True)) == [10, 1]
+
+
+@pytest.mark.parametrize("label", ["AC-30-AC-35-no-allowance-without-client-or-candidates"])
+def test_no_provider_attempt_does_not_spend_allowance(
+    world: tuple[Any, ...], monkeypatch: Any, label: str,
+) -> None:
+    assert post(world, {"date": "2030-01-06", "need": "desk"}).status_code == 200
+    monkeypatch.setattr("src.routes.ai_suggestion.configured_client", lambda: None)
+    assert post(world).status_code == 503
+    assert not SuggestionAllowance.objects.exists()
+
+
+@pytest.mark.parametrize("label", ["AC-31-AC-32-OpenAI-route-selection"])
+def test_route_uses_openai_client_without_network(
+    world: tuple[Any, ...], monkeypatch: Any, label: str,
+) -> None:
+    from src.integrations.openai import configured_client
+
+    selected = []
+
+    def choose(client: Any, need: str, candidates: Any, *, deadline: float) -> Any:
+        selected.append((need, candidates))
+        return {"candidate_id": "c1"}
+
+    monkeypatch.setattr("src.integrations.openai.OpenAIClient.select_candidate", choose)
+    monkeypatch.setattr("src.routes.ai_suggestion.configured_client", configured_client)
+    monkeypatch.setenv("LAB_BOOKING_AI_ENABLED", "1")
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-key")
+    result = post(world)
+    assert result.status_code == 200 and result.json()["status"] == "suggested"
+    assert len(selected) == 1 and selected[0][0] == "A desk"
+    assert not Booking.objects.exists()
