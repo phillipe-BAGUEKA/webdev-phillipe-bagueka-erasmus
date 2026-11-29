@@ -22,6 +22,9 @@ def wait_for_user_lock(pid: int, other_pids: set[int]) -> None:
     poll = Event()
     while monotonic() < deadline:
         with connection.cursor() as cursor:
+            # The holder stays in one transaction; PostgreSQL otherwise keeps
+            # its first pg_stat_activity snapshot while the second worker joins.
+            cursor.execute("SELECT pg_stat_clear_snapshot()")
             cursor.execute(
                 "SELECT pg_blocking_pids(pid), wait_event_type, query "
                 "FROM pg_stat_activity WHERE pid = %s AND datname = current_database()",
@@ -60,13 +63,14 @@ def test_two_connections_cannot_both_take_tenth_allowance(label: str) -> None:
     with ThreadPoolExecutor(max_workers=2) as executor:
         with transaction.atomic():
             User.objects.select_for_update().get(pk=student.pk)
-            futures = [executor.submit(request, index) for index in (0, 1)]
-            assert all(event.wait(15) for event in ready)
+            first = executor.submit(request, 0)
+            assert ready[0].wait(15)
+            wait_for_user_lock(worker_pids[0], {observer_pid})
+            second = executor.submit(request, 1)
+            assert ready[1].wait(15)
             assert len({observer_pid, *worker_pids.values()}) == 3
-            for index in (0, 1):
-                wait_for_user_lock(
-                    worker_pids[index], {observer_pid, worker_pids[1 - index]},
-                )
+            wait_for_user_lock(worker_pids[1], {observer_pid, worker_pids[0]})
+            futures = [first, second]
         done, pending = wait(futures, timeout=15)
         assert not pending
         errors = [future.exception() for future in done if future.exception()]

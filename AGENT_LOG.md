@@ -1977,3 +1977,24 @@ approved the whole feature diff. User must supply their own assessment.
   ici : aucun comportement incorrect n'a été identifié et ce serait une
   réorganisation supplémentaire. La CI distante de cette branche attend une
   publication autorisée ; Render reste inchangé.
+
+## 29 novembre 2026 — observation du quota concurrent en CI
+
+L'étudiant a rapporté le run GitHub Actions `46299816154` du SHA `bcb0319` :
+`coverage`, `mcp` et `spec` réussis ; `test` échoué avec 656 réussites, un échec
+dans le test de la dixième tentative et un test désélectionné. Codex a reproduit
+un échec local en observant le premier worker avant de démarrer le second. La
+transaction observatrice conservait l'ancien état de `pg_stat_activity` ; le
+test rafraîchit désormais cette vue avant chaque sondage. Aucun service de
+suggestion, compteur ou verrou de production n'a été modifié. Après correction,
+le test a réussi huit fois séparément ; `npm test` hors du bac à sable Windows a
+donné 657 tests PostgreSQL, le test SQLite isolé, 9 tests TP1 et 67 tests Node
+réussis. La première suite dans le bac à sable avait échoué à accéder au dossier
+temporaire Windows ; elle n'est pas comptée comme réussite. Une nouvelle CI du
+correctif reste à vérifier par l'étudiant, responsable des opérations Git/GitHub.
+La revue indépendante en lecture seule a retenu une correction de formulation :
+le test appelle directement la couche de données, pas une route publique ; le
+guide précise désormais cette portée. Elle a aussi signalé qu'une assertion
+échouée peut attendre le `lock_timeout` borné avant le nettoyage des threads ;
+ce point préexistant ne change ni le résultat ni le quota et reste une amélioration
+possible du diagnostic. Aucun constat de défaut de production n'a été retenu.

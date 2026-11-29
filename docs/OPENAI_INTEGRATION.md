@@ -266,3 +266,32 @@ Le contrôle officiel `node checks/ex4.mjs` exécuté sur cette branche a donné
 des commandes de couverture, les preuves UI manquantes et les détails du modèle
 dans `READINESS.md` ; ils ne sont pas masqués par les tests de cette branche.
 Le script officiel n'a pas été modifié.
+
+## Vérification du verrou de quota sur la CI de la branche
+
+Le run `46299816154` du commit `bcb0319` a exécuté les quatre jobs : `coverage`,
+`mcp` et `spec` ont réussi ; `test` a échoué sur l'observation de deux attentes
+de verrou dans `tests/test_suggestion_allowance_concurrency.py` (656 réussis,
+1 échec, 1 désélectionné selon le relevé de l'étudiant). Le test interrogeait
+`pg_stat_activity` à répétition depuis la transaction qui tenait le verrou
+utilisateur. PostgreSQL peut conserver sa première vue des activités jusqu'à
+la fin de cette transaction. Une première demande pouvait donc être vue en
+attente, puis la seconde rester invisible pour l'observateur.
+
+Le test démarre maintenant la seconde demande seulement après avoir observé
+la première en attente, et appelle `pg_stat_clear_snapshot()` avant chaque
+sondage. Cet ordre a reproduit l'échec avant le rafraîchissement, puis le test
+a réussi après. Le service et ses verrous utilisateur n'ont pas été modifiés :
+les deux appels concurrents au compteur se terminent par une seule autorisation,
+un refus et un compteur final de dix. Cette preuve directe n'inclut pas une
+route HTTP. Ce constat porte sur la synchronisation du test ;
+la CI d'un futur commit reste à vérifier séparément par l'étudiant.
+
+Sur le correctif local, huit exécutions indépendantes du test concurrent ont
+réussi. `npm test` hors du bac à sable Windows : 657 tests PostgreSQL réussis,
+1 test spécifique SQLite désélectionné dans cette passe puis réussi séparément,
+9 tests TP1 réussis et 67 tests Node réussis. La première exécution de cette
+suite dans le bac à sable a eu 38 erreurs de préparation et un échec
+`collectstatic` dus au refus d'accès au dossier temporaire Windows ; elle ne
+sert pas de preuve de réussite. Le job `coverage` du SHA `bcb0319` était vert ;
+aucune ligne de production ni configuration de couverture n'a changé ici.
