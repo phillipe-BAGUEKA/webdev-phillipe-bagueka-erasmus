@@ -2,6 +2,13 @@
 
 Read this file at the start of every session. Keep it short and correct; update it when the project changes.
 
+Current Git ownership (29 November 2026): the student performs all commits,
+pushes, pulls, fetches, pull requests and GitHub Actions reruns. Codex may inspect
+local Git state read-only but must not change branches or Git authentication.
+The OpenAI branch is published at `af841d22f4ab8cd7e9a077dcf87c22314bc331d2`;
+its `mcp` and `spec` jobs passed, while `test` and `coverage` were cancelled by
+GitHub with "owner marked spammy". Do not call this a validated CI run.
+
 ## Project
 <!-- One or two sentences: what the app does and for whom. Link SPEC.md. -->
 See `SPEC.md` for goals, non-goals and acceptance criteria.

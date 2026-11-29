@@ -2,8 +2,12 @@
 
 25 novembre 2026. Le choix du fournisseur OpenAI vient de l'étudiant. Le code,
 les tests et ce guide sont préparés avec Codex. Le code public stable demeure
-`b96772aabfd0b737222de3ef8fe44f2cf1c5cc44`, sans IA activée ; cette branche
-n'est ni publiée ni déployée. Le test Offline de `/labs`, le relevé réseau et le
+`b96772aabfd0b737222de3ef8fe44f2cf1c5cc44`, sans IA activée ; la branche
+est publiée au SHA `af841d22f4ab8cd7e9a077dcf87c22314bc331d2`, mais n'est
+pas fusionnée ni déployée. Le run CI de ce SHA est annulé : `mcp` et `spec` ont
+réussi ; `test` et `coverage` ont été annulés avec « owner marked spammy ».
+Leurs résultats locaux ci-dessous ne remplacent pas ces deux jobs CI. Le test
+Offline de `/labs`, le relevé réseau et le
 rollback du Lab 04 restent à vérifier dans `READINESS.md`.
 
 ## Exigence et choix
